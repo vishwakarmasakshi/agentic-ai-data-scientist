@@ -1,12 +1,13 @@
-from core.data_validator import validate_data
 from core.data_loader import load_data
+from core.data_validator import validate_data
+from core.eda import perform_eda
+from core.problem_analyzer import identify_problem
 from getpass import getpass
 
 
 print("Agentic AI Data Scientist V2")
 
 print("\nSelect Data Source:")
-
 print("1. CSV")
 print("2. Excel")
 print("3. MySQL")
@@ -16,9 +17,11 @@ choice = input("\nEnter your choice: ").strip().lower()
 
 try:
 
+    # DATA INGESTION
+
     if choice in ["1", "csv"]:
 
-        file_path = input("Enter CSV file path: ")
+        file_path = input("Enter CSV file path: ").strip()
 
         df = load_data(
             source_type="csv",
@@ -27,7 +30,7 @@ try:
 
     elif choice in ["2", "excel"]:
 
-        file_path = input("Enter Excel file path: ")
+        file_path = input("Enter Excel file path: ").strip()
 
         df = load_data(
             source_type="excel",
@@ -36,15 +39,15 @@ try:
 
     elif choice in ["3", "mysql"]:
 
-        host = input("Enter MySQL host: ")
+        host = input("Enter MySQL host: ").strip()
 
-        username = input("Enter username: ")
+        username = input("Enter username: ").strip()
 
         password = getpass("Enter password: ")
 
-        database = input("Enter database name: ")
+        database = input("Enter database name: ").strip()
 
-        table_name = input("Enter table name: ")
+        table_name = input("Enter table name: ").strip()
 
         df = load_data(
             source_type="mysql",
@@ -58,6 +61,7 @@ try:
     else:
         raise ValueError("Invalid choice")
 
+
     print("\nDataset loaded successfully!")
 
     print("\nDataset Shape:")
@@ -69,11 +73,15 @@ try:
     print("\nColumn Names:")
     print(df.columns.tolist())
 
+
+    # DATA VALIDATION
+
     report = validate_data(df)
 
     print("\n===== DATA VALIDATION REPORT =====")
 
     print("\nTotal Rows:", report["rows"])
+
     print("Total Columns:", report["columns"])
 
     print("\nTotal Missing Values:",
@@ -116,6 +124,132 @@ try:
           report["available_ram_gb"], "GB")
 
     print("\nData validation completed successfully!")
+
+
+    # EXPLORATORY DATA ANALYSIS
+
+    eda_report = perform_eda(df)
+
+    print("\n===== AUTOMATED EDA REPORT =====")
+
+    print("\nDescriptive Statistics:")
+    print(eda_report["statistics"])
+
+    print("\nSkewness Analysis:")
+    print(eda_report["skewness"])
+
+    print("\nCorrelation Matrix:")
+
+    if eda_report["correlation"] is None:
+
+        print("Correlation skipped: too many numerical columns")
+
+    else:
+
+        print(eda_report["correlation"])
+
+    print("\nOutlier Analysis:")
+    print(eda_report["outliers"])
+
+    print("\nCategorical Frequency Analysis:")
+
+    for column, frequency in eda_report[
+        "category_frequency"
+    ].items():
+
+        print(f"\nColumn: {column}")
+        print(frequency)
+
+    print("\nEDA completed successfully!")
+
+
+    # PROBLEM IDENTIFICATION
+
+    print("\n===== PROBLEM IDENTIFICATION =====")
+
+    print("\nSelect Objective:")
+    print("1. Prediction")
+    print("2. Clustering")
+
+    objective_choice = input(
+        "\nEnter your objective: "
+    ).strip().lower()
+
+
+    if objective_choice in ["1", "prediction"]:
+
+        print("\nAvailable Columns:")
+
+        for column in df.columns:
+            print(column)
+
+        target = input(
+            "\nEnter target column: "
+        ).strip()
+
+        problem_report = identify_problem(
+            df,
+            target=target
+        )
+
+    elif objective_choice in ["2", "clustering"]:
+
+        problem_report = identify_problem(
+            df,
+            objective="clustering"
+        )
+
+    else:
+
+        raise ValueError("Invalid objective")
+
+
+    print("\nSuggested Problem Type:",
+          problem_report["problem_type"])
+
+    print("Reason:", problem_report["reason"])
+
+    print("\nProblem Analysis Report:")
+
+    for key, value in problem_report.items():
+
+        print(f"{key}: {value}")
+
+
+    # CONFIRM PROBLEM TYPE
+
+    if problem_report["problem_type"] != "clustering":
+
+        print("\nConfirm Problem Type:")
+        print("1. Accept suggested problem")
+        print("2. Binary classification")
+        print("3. Multiclass classification")
+        print("4. Regression")
+
+        confirmation = input(
+            "\nEnter your choice: "
+        ).strip()
+
+        problem_options = {
+            "1": problem_report["problem_type"],
+            "2": "binary_classification",
+            "3": "multiclass_classification",
+            "4": "regression"
+        }
+
+        if confirmation not in problem_options:
+
+            raise ValueError("Invalid problem type")
+
+        problem_report["problem_type"] = (
+            problem_options[confirmation]
+        )
+
+
+    print("\nFinal Problem Type:",
+          problem_report["problem_type"])
+
+    print("\nProblem identification completed successfully!")
 
 
 except Exception as error:
