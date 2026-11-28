@@ -1,3 +1,6 @@
+from getpass import getpass
+from sklearn.pipeline import Pipeline
+
 from core.data_loader import load_data
 from core.data_validator import validate_data
 from core.eda import perform_eda
@@ -6,9 +9,7 @@ from core.data_splitter import split_dataset
 from core.preprocessing import build_preprocessor
 from core.feature_engineering import FeatureEngineer
 from core.classification_engine import train_classification_models
-
-from sklearn.pipeline import Pipeline
-from getpass import getpass
+from core.regression_engine import train_regression_models
 
 
 def main():
@@ -22,47 +23,45 @@ def main():
     print("2. Excel")
     print("3. MySQL")
 
-    choice = input("\nEnter your choice: ").strip().lower()
+    choice = input(
+        "\nEnter your choice: "
+    ).strip().lower()
 
     if choice in ["1", "csv"]:
 
-        file_path = input("Enter CSV file path: ").strip()
-
         df = load_data(
             source_type="csv",
-            file_path=file_path
+            file_path=input(
+                "Enter CSV file path: "
+            ).strip()
         )
 
     elif choice in ["2", "excel"]:
 
-        file_path = input("Enter Excel file path: ").strip()
-
         df = load_data(
             source_type="excel",
-            file_path=file_path
+            file_path=input(
+                "Enter Excel file path: "
+            ).strip()
         )
 
     elif choice in ["3", "mysql"]:
 
-        host = input("Enter MySQL host: ").strip()
-        username = input("Enter username: ").strip()
-        password = getpass("Enter password: ")
-        database = input("Enter database name: ").strip()
-        table_name = input("Enter table name: ").strip()
-
         df = load_data(
             source_type="mysql",
-            host=host,
-            username=username,
-            password=password,
-            database=database,
-            table_name=table_name
+            host=input("Enter MySQL host: ").strip(),
+            username=input("Enter username: ").strip(),
+            password=getpass("Enter password: "),
+            database=input("Enter database name: ").strip(),
+            table_name=input("Enter table name: ").strip()
         )
 
     else:
-        raise ValueError("Invalid choice")
+
+        raise ValueError("Invalid data source")
 
     print("\nDataset loaded successfully!")
+
     print("\nDataset Shape:", df.shape)
 
     print("\nDataset Preview:")
@@ -74,9 +73,9 @@ def main():
 
     # DATA VALIDATION
 
-    report = validate_data(df)
-
     print("\n===== DATA VALIDATION REPORT =====")
+
+    report = validate_data(df)
 
     for key, value in report.items():
 
@@ -88,9 +87,9 @@ def main():
 
     # EXPLORATORY DATA ANALYSIS
 
-    eda_report = perform_eda(df)
-
     print("\n===== AUTOMATED EDA REPORT =====")
+
+    eda_report = perform_eda(df)
 
     for key, value in eda_report.items():
 
@@ -104,6 +103,7 @@ def main():
                 print(frequency)
 
         else:
+
             print(value)
 
     print("\nEDA completed successfully!")
@@ -123,12 +123,10 @@ def main():
     if objective in ["1", "prediction"]:
 
         print("\nAvailable Columns:")
-
-        for column in df.columns:
-            print(column)
+        print(df.columns.tolist())
 
         target = input(
-            "\nEnter target column: "
+            "Enter target column: "
         ).strip()
 
         problem_report = identify_problem(
@@ -144,29 +142,33 @@ def main():
         )
 
     else:
+
         raise ValueError("Invalid objective")
 
     print("\nProblem Analysis Report:")
 
     for key, value in problem_report.items():
+
         print(f"{key}: {value}")
 
     if problem_report["problem_type"] == "clustering":
 
         print("\nClustering engine will be added later.")
+
         return
 
 
     # CONFIRM PROBLEM TYPE
 
     print("\nConfirm Problem Type:")
+
     print("1. Accept suggested problem")
     print("2. Binary classification")
     print("3. Multiclass classification")
     print("4. Regression")
 
     confirmation = input(
-        "\nEnter your choice: "
+        "Enter your choice: "
     ).strip()
 
     problem_options = {
@@ -177,6 +179,7 @@ def main():
     }
 
     if confirmation not in problem_options:
+
         raise ValueError("Invalid problem type")
 
     problem_type = problem_options[confirmation]
@@ -273,6 +276,7 @@ def main():
         feature_mode = "banking"
 
     else:
+
         raise ValueError("Invalid feature engineering mode")
 
 
@@ -312,7 +316,7 @@ def main():
         preprocessing_pipeline.named_steps["preprocessor"]
     )
 
-    print("\nFeatures after Feature Engineering:")
+    print("\nEngineered Features:")
 
     print(
         feature_engineer
@@ -335,26 +339,22 @@ def main():
         print(f"\nFeature: {column}")
 
         for key, value in decision.items():
+
             print(f"  {key}: {value}")
 
     print("\nOriginal Training Shape:", X_train.shape)
 
     print(
-        "\nFeature Engineering Output Shape:",
-        feature_engineer.transform(X_train).shape
-    )
-
-    print(
-        "\nProcessed Training Shape:",
+        "Processed Training Shape:",
         X_train_processed.shape
     )
 
     print(
-        "\nProcessed Validation Shape:",
+        "Processed Validation Shape:",
         X_val_processed.shape
     )
 
-    print("\nFinal Transformed Feature Names:")
+    print("\nTransformed Feature Names:")
 
     print(
         preprocessor.get_feature_names_out().tolist()
@@ -363,8 +363,6 @@ def main():
     print("\nFeature engineering completed successfully!")
 
     print("\nAdaptive preprocessing completed successfully!")
-
-    print("\nDataset ready for machine learning!")
 
     del X_train_processed
     del X_val_processed
@@ -388,19 +386,45 @@ def main():
             feature_mode=feature_mode
         )
 
-        print("\n===== MODEL LEADERBOARD =====")
+        print("\nClassification training completed!")
 
-        print(
-            ml_report["leaderboard"]
-            .round(4)
-            .to_string(index=False)
+    elif problem_type == "regression":
+
+        ml_report = train_regression_models(
+            X_train=X_train,
+            y_train=y_train,
+            X_val=X_val,
+            y_val=y_val,
+            feature_mode=feature_mode
         )
 
-        print("\nBest Candidate Model:")
-        print(ml_report["best_model_name"])
+        print("\nRegression training completed!")
 
-        print("\nTop Two Candidate Models:")
-        print(ml_report["top_two_models"])
+    else:
+
+        raise ValueError("Unsupported machine learning problem")
+
+
+    # COMMON MODEL LEADERBOARD
+
+    print("\n===== MODEL LEADERBOARD =====")
+
+    print(
+        ml_report["leaderboard"]
+        .round(4)
+        .to_string(index=False)
+    )
+
+    print("\nBest Candidate Model:")
+    print(ml_report["best_model_name"])
+
+    print("\nTop Two Candidate Models:")
+    print(ml_report["top_two_models"])
+
+    if problem_type in [
+        "binary_classification",
+        "multiclass_classification"
+    ]:
 
         print("\nBest Model Confusion Matrix:")
 
@@ -410,22 +434,20 @@ def main():
             ]
         )
 
-        if ml_report["failed_models"]:
+    if ml_report["failed_models"]:
 
-            print("\nFailed Models:")
-            print(ml_report["failed_models"])
+        print("\nFailed Models:")
+        print(ml_report["failed_models"])
 
-        print("\nClassification training stage completed!")
-
-    else:
-
-        print("\nRegression engine will be added next.")
+    print("\nMachine learning training stage completed!")
 
 
 if __name__ == "__main__":
 
     try:
+
         main()
 
     except Exception as error:
+
         print("\nError:", error)
