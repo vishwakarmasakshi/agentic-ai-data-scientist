@@ -1,3 +1,5 @@
+
+from core.data_splitter import split_dataset
 from core.data_loader import load_data
 from core.data_validator import validate_data
 from core.eda import perform_eda
@@ -250,6 +252,79 @@ try:
           problem_report["problem_type"])
 
     print("\nProblem identification completed successfully!")
+
+    # DATA SPLITTING
+
+    if problem_report["problem_type"] != "clustering":
+
+        print("\n===== DATA SPLITTING =====")
+
+        print("\nAvailable Columns:")
+        print(df.columns.tolist())
+
+        excluded_input = input(
+            "\nEnter columns to exclude (comma separated): "
+        ).strip()
+
+        excluded_columns = [
+            column.strip()
+            for column in excluded_input.split(",")
+            if column.strip()
+        ]
+
+        split_report = split_dataset(
+            df=df,
+            target=problem_report["target_column"],
+            problem_type=problem_report["problem_type"],
+            excluded_columns=excluded_columns
+        )
+
+        print("\nExcluded Columns:")
+        print(split_report["excluded_columns"])
+
+        print("\nDropped Missing Target Rows:")
+        print(split_report["dropped_target_rows"])
+
+        print("\nTraining Features:",
+              split_report["X_train"].shape)
+
+        print("Training Target:",
+              split_report["y_train"].shape)
+
+        print("\nValidation Features:",
+              split_report["X_val"].shape)
+
+        print("Validation Target:",
+              split_report["y_val"].shape)
+
+        print("\nTesting Features:",
+              split_report["X_test"].shape)
+
+        print("Testing Target:",
+              split_report["y_test"].shape)
+
+        print("\nSelected Input Features:")
+        print(split_report["X_train"].columns.tolist())
+
+        if problem_report["problem_type"] in [
+            "binary_classification",
+            "multiclass_classification"
+        ]:
+
+            print("\nTraining Class Distribution:")
+            print(split_report["y_train"].value_counts())
+
+            print("\nValidation Class Distribution:")
+            print(split_report["y_val"].value_counts())
+
+            print("\nTesting Class Distribution:")
+            print(split_report["y_test"].value_counts())
+
+        print("\nData splitting completed successfully!")
+
+    else:
+
+        print("\nClustering uses a separate data preparation workflow.")
 
 
 except Exception as error:
