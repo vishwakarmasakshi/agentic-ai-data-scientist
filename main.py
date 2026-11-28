@@ -1,11 +1,13 @@
 
-
-from core.preprocessing import build_preprocessor
-from core.data_splitter import split_dataset
 from core.data_loader import load_data
 from core.data_validator import validate_data
 from core.eda import perform_eda
 from core.problem_analyzer import identify_problem
+from core.data_splitter import split_dataset
+from core.preprocessing import build_preprocessor
+from core.feature_engineering import FeatureEngineer
+
+from sklearn.pipeline import Pipeline
 from getpass import getpass
 
 
@@ -63,8 +65,8 @@ try:
         )
 
     else:
-        raise ValueError("Invalid choice")
 
+        raise ValueError("Invalid choice")
 
     print("\nDataset loaded successfully!")
 
@@ -179,7 +181,6 @@ try:
         "\nEnter your objective: "
     ).strip().lower()
 
-
     if objective_choice in ["1", "prediction"]:
 
         print("\nAvailable Columns:")
@@ -206,7 +207,6 @@ try:
     else:
 
         raise ValueError("Invalid objective")
-
 
     print("\nSuggested Problem Type:",
           problem_report["problem_type"])
@@ -249,11 +249,11 @@ try:
             problem_options[confirmation]
         )
 
-
     print("\nFinal Problem Type:",
           problem_report["problem_type"])
 
     print("\nProblem identification completed successfully!")
+
 
     # DATA SPLITTING
 
@@ -324,23 +324,82 @@ try:
 
         print("\nData splitting completed successfully!")
 
-                # ADAPTIVE PREPROCESSING
 
-        print("\n===== ADAPTIVE PREPROCESSING =====")
+        # FEATURE ENGINEERING
+
+        print("\n===== FEATURE ENGINEERING =====")
 
         X_train = split_report["X_train"]
         X_val = split_report["X_val"]
+        X_test = split_report["X_test"]
 
-        preprocessor = build_preprocessor(
-            model_family="scaled"
+        y_train = split_report["y_train"]
+        y_val = split_report["y_val"]
+        y_test = split_report["y_test"]
+
+        print("\nSelect Feature Engineering Mode:")
+        print("1. No additional features")
+        print("2. Banking feature engineering")
+
+        feature_choice = input(
+            "\nSelect feature engineering mode: "
+        ).strip()
+
+        if feature_choice == "1":
+
+            feature_mode = "none"
+
+        elif feature_choice == "2":
+
+            feature_mode = "banking"
+
+        else:
+
+            raise ValueError("Invalid feature engineering mode")
+
+
+        # FEATURE ENGINEERING AND PREPROCESSING PIPELINE
+
+        print("\n===== ADAPTIVE PREPROCESSING =====")
+
+        preprocessing_pipeline = Pipeline([
+
+            (
+                "features",
+                FeatureEngineer(mode=feature_mode)
+            ),
+
+            (
+                "preprocessor",
+                build_preprocessor(
+                    model_family="scaled"
+                )
+            )
+
+        ])
+
+        X_train_processed = (
+            preprocessing_pipeline.fit_transform(X_train)
         )
 
-        X_train_processed = preprocessor.fit_transform(
-            X_train
+        X_val_processed = (
+            preprocessing_pipeline.transform(X_val)
         )
 
-        X_val_processed = preprocessor.transform(
-            X_val
+        feature_engineer = (
+            preprocessing_pipeline.named_steps["features"]
+        )
+
+        preprocessor = (
+            preprocessing_pipeline.named_steps["preprocessor"]
+        )
+
+        print("\nFeatures after Feature Engineering:")
+
+        print(
+            feature_engineer
+            .get_feature_names_out()
+            .tolist()
         )
 
         numerical_transformer = (
@@ -358,10 +417,14 @@ try:
             print(f"\nFeature: {column}")
 
             for key, value in decision.items():
+
                 print(f"  {key}: {value}")
 
         print("\nOriginal Training Shape:")
         print(X_train.shape)
+
+        print("\nFeature Engineering Output Shape:")
+        print(feature_engineer.transform(X_train).shape)
 
         print("\nProcessed Training Shape:")
         print(X_train_processed.shape)
@@ -369,16 +432,26 @@ try:
         print("\nProcessed Validation Shape:")
         print(X_val_processed.shape)
 
-        print("\nTransformed Feature Names:")
+        print("\nFinal Transformed Feature Names:")
+
         print(
-            preprocessor.get_feature_names_out().tolist()
+            preprocessor
+            .get_feature_names_out()
+            .tolist()
         )
+
+        print("\nFeature engineering completed successfully!")
 
         print("\nAdaptive preprocessing completed successfully!")
 
+        print("\nDataset ready for machine learning!")
+
+
     else:
 
-        print("\nClustering uses a separate data preparation workflow.")
+        print(
+            "\nClustering uses a separate data preparation workflow."
+        )
 
 
 except Exception as error:
