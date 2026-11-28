@@ -8,15 +8,13 @@ from core.problem_analyzer import identify_problem
 from core.data_splitter import split_dataset
 from core.preprocessing import build_preprocessor
 from core.feature_engineering import FeatureEngineer
+
 from core.classification_engine import train_classification_models
 from core.regression_engine import train_regression_models
+from core.clustering_engine import train_clustering_models
 
 
-def main():
-
-    print("Agentic AI Data Scientist V2")
-
-    # DATA INGESTION
+def select_data_source():
 
     print("\nSelect Data Source:")
     print("1. CSV")
@@ -29,7 +27,7 @@ def main():
 
     if choice in ["1", "csv"]:
 
-        df = load_data(
+        return load_data(
             source_type="csv",
             file_path=input(
                 "Enter CSV file path: "
@@ -38,7 +36,7 @@ def main():
 
     elif choice in ["2", "excel"]:
 
-        df = load_data(
+        return load_data(
             source_type="excel",
             file_path=input(
                 "Enter Excel file path: "
@@ -47,7 +45,7 @@ def main():
 
     elif choice in ["3", "mysql"]:
 
-        df = load_data(
+        return load_data(
             source_type="mysql",
             host=input("Enter MySQL host: ").strip(),
             username=input("Enter username: ").strip(),
@@ -60,56 +58,26 @@ def main():
 
         raise ValueError("Invalid data source")
 
-    print("\nDataset loaded successfully!")
 
-    print("\nDataset Shape:", df.shape)
-
-    print("\nDataset Preview:")
-    print(df.head().to_string(index=False))
-
-    print("\nColumn Names:")
-    print(df.columns.tolist())
-
-
-    # DATA VALIDATION
-
-    print("\n===== DATA VALIDATION REPORT =====")
-
-    report = validate_data(df)
+def display_report(report):
 
     for key, value in report.items():
-
-        print(f"\n{key}:")
-        print(value)
-
-    print("\nData validation completed successfully!")
-
-
-    # EXPLORATORY DATA ANALYSIS
-
-    print("\n===== AUTOMATED EDA REPORT =====")
-
-    eda_report = perform_eda(df)
-
-    for key, value in eda_report.items():
 
         print(f"\n{key}:")
 
         if isinstance(value, dict):
 
-            for column, frequency in value.items():
+            for column, details in value.items():
 
                 print(f"\nColumn: {column}")
-                print(frequency)
+                print(details)
 
         else:
 
             print(value)
 
-    print("\nEDA completed successfully!")
 
-
-    # PROBLEM IDENTIFICATION
+def select_problem(df):
 
     print("\n===== PROBLEM IDENTIFICATION =====")
 
@@ -147,53 +115,45 @@ def main():
 
     print("\nProblem Analysis Report:")
 
-    for key, value in problem_report.items():
+    display_report(problem_report)
 
-        print(f"{key}: {value}")
+    if problem_report["problem_type"] != "clustering":
 
-    if problem_report["problem_type"] == "clustering":
+        print("\nConfirm Problem Type:")
 
-        print("\nClustering engine will be added later.")
+        print("1. Accept suggested problem")
+        print("2. Binary classification")
+        print("3. Multiclass classification")
+        print("4. Regression")
 
-        return
+        confirmation = input(
+            "Enter your choice: "
+        ).strip()
 
+        options = {
+            "1": problem_report["problem_type"],
+            "2": "binary_classification",
+            "3": "multiclass_classification",
+            "4": "regression"
+        }
 
-    # CONFIRM PROBLEM TYPE
+        if confirmation not in options:
 
-    print("\nConfirm Problem Type:")
+            raise ValueError("Invalid problem type")
 
-    print("1. Accept suggested problem")
-    print("2. Binary classification")
-    print("3. Multiclass classification")
-    print("4. Regression")
+        problem_report["problem_type"] = (
+            options[confirmation]
+        )
 
-    confirmation = input(
-        "Enter your choice: "
-    ).strip()
+    print(
+        "\nFinal Problem Type:",
+        problem_report["problem_type"]
+    )
 
-    problem_options = {
-        "1": problem_report["problem_type"],
-        "2": "binary_classification",
-        "3": "multiclass_classification",
-        "4": "regression"
-    }
-
-    if confirmation not in problem_options:
-
-        raise ValueError("Invalid problem type")
-
-    problem_type = problem_options[confirmation]
-
-    problem_report["problem_type"] = problem_type
-
-    print("\nFinal Problem Type:", problem_type)
-
-    print("\nProblem identification completed successfully!")
+    return problem_report
 
 
-    # DATA SPLITTING
-
-    print("\n===== DATA SPLITTING =====")
+def select_excluded_columns(df):
 
     print("\nAvailable Columns:")
     print(df.columns.tolist())
@@ -208,83 +168,80 @@ def main():
         if column.strip()
     ]
 
-    split_report = split_dataset(
-        df=df,
-        target=problem_report["target_column"],
-        problem_type=problem_type,
-        excluded_columns=excluded_columns
-    )
+    invalid_columns = [
+        column
+        for column in excluded_columns
+        if column not in df.columns
+    ]
 
-    X_train = split_report["X_train"]
-    X_val = split_report["X_val"]
-    X_test = split_report["X_test"]
+    if invalid_columns:
 
-    y_train = split_report["y_train"]
-    y_val = split_report["y_val"]
-    y_test = split_report["y_test"]
+        raise ValueError(
+            f"Unknown columns: {invalid_columns}"
+        )
 
-    print("\nExcluded Columns:", excluded_columns)
-
-    print(
-        "\nDropped Missing Target Rows:",
-        split_report["dropped_target_rows"]
-    )
-
-    print("\nTraining Features:", X_train.shape)
-    print("Training Target:", y_train.shape)
-
-    print("\nValidation Features:", X_val.shape)
-    print("Validation Target:", y_val.shape)
-
-    print("\nTesting Features:", X_test.shape)
-    print("Testing Target:", y_test.shape)
-
-    print("\nSelected Input Features:")
-    print(X_train.columns.tolist())
-
-    if problem_type in [
-        "binary_classification",
-        "multiclass_classification"
-    ]:
-
-        print("\nTraining Class Distribution:")
-        print(y_train.value_counts())
-
-        print("\nValidation Class Distribution:")
-        print(y_val.value_counts())
-
-    print("\nData splitting completed successfully!")
+    return excluded_columns
 
 
-    # FEATURE ENGINEERING
+def select_feature_mode():
+
+    print("\n===== FEATURE ENGINEERING =====")
+
+    print("1. No additional features")
+    print("2. Banking feature engineering")
+    print("3. Banking feature engineering with log transformation")
+
+    choice = input(
+        "Select feature engineering mode: "
+    ).strip()
+
+    if choice == "1":
+
+        return "none"
+
+    elif choice == "2":
+
+        return "banking"
+
+    elif choice == "3":
+
+        return "banking_log"
+
+    else:
+
+        raise ValueError("Invalid feature engineering mode")
 
     print("\n===== FEATURE ENGINEERING =====")
 
     print("1. No additional features")
     print("2. Banking feature engineering")
 
-    feature_choice = input(
+    choice = input(
         "Select feature engineering mode: "
     ).strip()
 
-    if feature_choice == "1":
+    if choice == "1":
 
-        feature_mode = "none"
+        return "none"
 
-    elif feature_choice == "2":
+    elif choice == "2":
 
-        feature_mode = "banking"
+        return "banking"
 
     else:
 
         raise ValueError("Invalid feature engineering mode")
 
 
-    # ADAPTIVE PREPROCESSING
+def preview_preprocessing(
+    X_train,
+    X_val,
+    feature_mode
+):
 
     print("\n===== ADAPTIVE PREPROCESSING =====")
 
-    preprocessing_pipeline = Pipeline([
+    pipeline = Pipeline([
 
         (
             "features",
@@ -301,19 +258,19 @@ def main():
     ])
 
     X_train_processed = (
-        preprocessing_pipeline.fit_transform(X_train)
+        pipeline.fit_transform(X_train)
     )
 
     X_val_processed = (
-        preprocessing_pipeline.transform(X_val)
+        pipeline.transform(X_val)
     )
 
     feature_engineer = (
-        preprocessing_pipeline.named_steps["features"]
+        pipeline.named_steps["features"]
     )
 
     preprocessor = (
-        preprocessing_pipeline.named_steps["preprocessor"]
+        pipeline.named_steps["preprocessor"]
     )
 
     print("\nEngineered Features:")
@@ -342,7 +299,10 @@ def main():
 
             print(f"  {key}: {value}")
 
-    print("\nOriginal Training Shape:", X_train.shape)
+    print(
+        "\nOriginal Training Shape:",
+        X_train.shape
+    )
 
     print(
         "Processed Training Shape:",
@@ -360,16 +320,83 @@ def main():
         preprocessor.get_feature_names_out().tolist()
     )
 
-    print("\nFeature engineering completed successfully!")
-
-    print("\nAdaptive preprocessing completed successfully!")
-
-    del X_train_processed
-    del X_val_processed
-    del preprocessing_pipeline
+    print("\nAdaptive preprocessing completed!")
 
 
-    # MACHINE LEARNING ENGINE
+def display_ml_report(report):
+
+    print("\n===== MODEL LEADERBOARD =====")
+
+    print(
+        report["leaderboard"]
+        .round(4)
+        .to_string(index=False)
+    )
+
+    print("\nBest Candidate Model:")
+    print(report["best_model_name"])
+
+    print("\nTop Two Candidate Models:")
+    print(report["top_two_models"])
+
+    if report["failed_models"]:
+
+        print("\nFailed Models:")
+        print(report["failed_models"])
+
+
+def run_supervised_learning(df, problem_report):
+
+    print("\n===== DATA SPLITTING =====")
+
+    problem_type = problem_report["problem_type"]
+
+    excluded_columns = select_excluded_columns(df)
+
+    split_report = split_dataset(
+        df=df,
+        target=problem_report["target_column"],
+        problem_type=problem_type,
+        excluded_columns=excluded_columns
+    )
+
+    X_train = split_report["X_train"]
+    X_val = split_report["X_val"]
+    X_test = split_report["X_test"]
+
+    y_train = split_report["y_train"]
+    y_val = split_report["y_val"]
+
+    print("\nExcluded Columns:")
+    print(split_report["excluded_columns"])
+
+    print(
+        "\nDropped Missing Target Rows:",
+        split_report["dropped_target_rows"]
+    )
+
+    print("\nTraining Features:", X_train.shape)
+    print("Validation Features:", X_val.shape)
+    print("Testing Features:", X_test.shape)
+
+    if problem_type in [
+        "binary_classification",
+        "multiclass_classification"
+    ]:
+
+        print("\nTraining Class Distribution:")
+        print(y_train.value_counts())
+
+        print("\nValidation Class Distribution:")
+        print(y_val.value_counts())
+
+    feature_mode = select_feature_mode()
+
+    preview_preprocessing(
+        X_train,
+        X_val,
+        feature_mode
+    )
 
     print("\n===== MACHINE LEARNING ENGINE =====")
 
@@ -378,7 +405,7 @@ def main():
         "multiclass_classification"
     ]:
 
-        ml_report = train_classification_models(
+        report = train_classification_models(
             X_train=X_train,
             y_train=y_train,
             X_val=X_val,
@@ -386,60 +413,180 @@ def main():
             feature_mode=feature_mode
         )
 
-        print("\nClassification training completed!")
-
-    elif problem_type == "regression":
-
-        ml_report = train_regression_models(
-            X_train=X_train,
-            y_train=y_train,
-            X_val=X_val,
-            y_val=y_val,
-            feature_mode=feature_mode
-        )
-
-        print("\nRegression training completed!")
-
-    else:
-
-        raise ValueError("Unsupported machine learning problem")
-
-
-    # COMMON MODEL LEADERBOARD
-
-    print("\n===== MODEL LEADERBOARD =====")
-
-    print(
-        ml_report["leaderboard"]
-        .round(4)
-        .to_string(index=False)
-    )
-
-    print("\nBest Candidate Model:")
-    print(ml_report["best_model_name"])
-
-    print("\nTop Two Candidate Models:")
-    print(ml_report["top_two_models"])
-
-    if problem_type in [
-        "binary_classification",
-        "multiclass_classification"
-    ]:
+        display_ml_report(report)
 
         print("\nBest Model Confusion Matrix:")
 
         print(
-            ml_report["confusion_matrices"][
-                ml_report["best_model_name"]
+            report["confusion_matrices"][
+                report["best_model_name"]
             ]
         )
 
-    if ml_report["failed_models"]:
+    elif problem_type == "regression":
 
-        print("\nFailed Models:")
-        print(ml_report["failed_models"])
+        report = train_regression_models(
+            X_train=X_train,
+            y_train=y_train,
+            X_val=X_val,
+            y_val=y_val,
+            feature_mode=feature_mode
+        )
 
-    print("\nMachine learning training stage completed!")
+        display_ml_report(report)
+
+    else:
+
+        raise ValueError("Unsupported problem type")
+
+    print("\nSupervised learning completed!")
+
+    return report
+
+
+def run_clustering(df):
+
+    print("\n===== CLUSTERING DATA PREPARATION =====")
+
+    excluded_columns = select_excluded_columns(df)
+
+    X = df.drop(
+        columns=excluded_columns
+    ).copy()
+
+    if X.shape[1] == 0:
+
+        raise ValueError("No input features available")
+
+    print("\nSelected Input Features:")
+    print(X.columns.tolist())
+
+    print("\nOriginal Dataset Shape:", X.shape)
+
+    if len(X) > 2000:
+
+        print(
+            "\nThe current clustering engine "
+            "supports up to 2000 records."
+        )
+
+        print("1. Use a random sample of 2000 records")
+        print("2. Cancel clustering")
+
+        choice = input(
+            "Enter your choice: "
+        ).strip()
+
+        if choice == "1":
+
+            X = X.sample(
+                n=2000,
+                random_state=42
+            )
+
+            print("\nSampled Dataset Shape:", X.shape)
+
+        elif choice == "2":
+
+            print("\nClustering cancelled.")
+
+            return None
+
+        else:
+
+            raise ValueError("Invalid choice")
+
+    feature_mode = select_feature_mode()
+
+    n_clusters = int(
+        input("\nEnter number of clusters: ")
+    )
+
+    print("\n===== CLUSTERING ENGINE =====")
+
+    report = train_clustering_models(
+        X=X,
+        feature_mode=feature_mode,
+        n_clusters=n_clusters
+    )
+
+    display_ml_report(report)
+
+    if report["best_model_name"] is not None:
+
+        labels = report["cluster_labels"][
+            report["best_model_name"]
+        ]
+
+        print("\nBest Model Cluster Distribution:")
+
+        print(
+            labels.value_counts().sort_index()
+        )
+
+        clustered_data = X.copy()
+
+        clustered_data["Cluster"] = labels
+
+        print("\nClustered Dataset Preview:")
+
+        print(
+            clustered_data.head().to_string(
+                index=False
+            )
+        )
+
+    else:
+
+        print("\nNo valid clustering solution found.")
+
+    print("\nClustering stage completed!")
+
+    return report
+
+
+def main():
+
+    print("Agentic AI Data Scientist V2")
+
+    df = select_data_source()
+
+    print("\nDataset loaded successfully!")
+
+    print("\nDataset Shape:", df.shape)
+
+    print("\nDataset Preview:")
+
+    print(df.head().to_string(index=False))
+
+    print("\n===== DATA VALIDATION REPORT =====")
+
+    validation_report = validate_data(df)
+
+    display_report(validation_report)
+
+    print("\nData validation completed!")
+
+    print("\n===== AUTOMATED EDA REPORT =====")
+
+    eda_report = perform_eda(df)
+
+    display_report(eda_report)
+
+    print("\nEDA completed!")
+
+    problem_report = select_problem(df)
+
+    if problem_report["problem_type"] == "clustering":
+
+        run_clustering(df)
+
+    else:
+
+        run_supervised_learning(
+            df,
+            problem_report
+        )
 
 
 if __name__ == "__main__":
