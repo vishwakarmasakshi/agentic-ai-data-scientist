@@ -1,15 +1,14 @@
-import pandas as pd
-import numpy as np
-import psutil
+from core.data_loader import load_csv, load_excel
 
-print("Agentic AI Data Scientist V2")
+csv_df = load_csv("data/Churn_Modelling.csv")
 
-print("Pandas version:", pd.__version__)
-print("NumPy version:", np.__version__)
+excel_df = load_excel("data/sample_customers.xlsx")
 
-ram = psutil.virtual_memory()
+print("CSV loaded successfully!")
+print("CSV Shape:", csv_df.shape)
 
-print("Total RAM:", round(ram.total / (1024**3), 2), "GB")
-print("Available RAM:", round(ram.available / (1024**3), 2), "GB")
+print("\nExcel loaded successfully!")
+print("Excel Shape:", excel_df.shape)
 
-print("Project environment initialized successfully!")
+print("\nExcel Dataset:")
+print(excel_df.to_string(index=False))
