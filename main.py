@@ -1,3 +1,4 @@
+from core.data_validator import validate_data
 from core.data_loader import load_data
 from getpass import getpass
 
@@ -67,6 +68,54 @@ try:
 
     print("\nColumn Names:")
     print(df.columns.tolist())
+
+    report = validate_data(df)
+
+    print("\n===== DATA VALIDATION REPORT =====")
+
+    print("\nTotal Rows:", report["rows"])
+    print("Total Columns:", report["columns"])
+
+    print("\nTotal Missing Values:",
+          report["total_missing"])
+
+    print("\nMissing Values per Column:")
+    print(report["missing_values"])
+
+    print("\nMissing Value Percentage:")
+    print(report["missing_percentage"])
+
+    print("\nDuplicate Rows:",
+          report["duplicate_rows"])
+
+    print("\nNumerical Columns:")
+    print(report["numerical_columns"])
+
+    print("\nCategorical Columns:")
+    print(report["categorical_columns"])
+
+    print("\nData Types:")
+    print(report["data_types"])
+
+    print("\nUnique Values:")
+    print(report["unique_values"])
+
+    print("\nConstant Columns:")
+    print(report["constant_columns"])
+
+    print("\nCompletely Empty Columns:")
+    print(report["empty_columns"])
+
+    print("\nInfinite Values:",
+          report["infinite_values"])
+
+    print("\nDataset Memory:",
+          report["memory_mb"], "MB")
+
+    print("Available RAM:",
+          report["available_ram_gb"], "GB")
+
+    print("\nData validation completed successfully!")
 
 
 except Exception as error:
