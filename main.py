@@ -1,4 +1,6 @@
 
+
+from core.preprocessing import build_preprocessor
 from core.data_splitter import split_dataset
 from core.data_loader import load_data
 from core.data_validator import validate_data
@@ -321,6 +323,58 @@ try:
             print(split_report["y_test"].value_counts())
 
         print("\nData splitting completed successfully!")
+
+                # ADAPTIVE PREPROCESSING
+
+        print("\n===== ADAPTIVE PREPROCESSING =====")
+
+        X_train = split_report["X_train"]
+        X_val = split_report["X_val"]
+
+        preprocessor = build_preprocessor(
+            model_family="scaled"
+        )
+
+        X_train_processed = preprocessor.fit_transform(
+            X_train
+        )
+
+        X_val_processed = preprocessor.transform(
+            X_val
+        )
+
+        numerical_transformer = (
+            preprocessor.named_transformers_["num"]
+        )
+
+        print("\nPreprocessing Decisions:")
+
+        for column, decision in getattr(
+            numerical_transformer,
+            "decisions_",
+            {}
+        ).items():
+
+            print(f"\nFeature: {column}")
+
+            for key, value in decision.items():
+                print(f"  {key}: {value}")
+
+        print("\nOriginal Training Shape:")
+        print(X_train.shape)
+
+        print("\nProcessed Training Shape:")
+        print(X_train_processed.shape)
+
+        print("\nProcessed Validation Shape:")
+        print(X_val_processed.shape)
+
+        print("\nTransformed Feature Names:")
+        print(
+            preprocessor.get_feature_names_out().tolist()
+        )
+
+        print("\nAdaptive preprocessing completed successfully!")
 
     else:
 
