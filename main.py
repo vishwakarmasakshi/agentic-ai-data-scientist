@@ -1,36 +1,74 @@
-from core.data_loader import (
-    load_csv,
-    load_excel,
-    load_mysql
-)
-
+from core.data_loader import load_data
 from getpass import getpass
 
 
-csv_df = load_csv("data/Churn_Modelling.csv")
+print("Agentic AI Data Scientist V2")
 
-print("CSV loaded successfully!")
-print("CSV Shape:", csv_df.shape)
+print("\nSelect Data Source:")
+
+print("1. CSV")
+print("2. Excel")
+print("3. MySQL")
+
+choice = input("\nEnter your choice: ").strip().lower()
 
 
-excel_df = load_excel("data/sample_customers.xlsx")
+try:
 
-print("\nExcel loaded successfully!")
-print("Excel Shape:", excel_df.shape)
+    if choice in ["1", "csv"]:
+
+        file_path = input("Enter CSV file path: ")
+
+        df = load_data(
+            source_type="csv",
+            file_path=file_path
+        )
+
+    elif choice in ["2", "excel"]:
+
+        file_path = input("Enter Excel file path: ")
+
+        df = load_data(
+            source_type="excel",
+            file_path=file_path
+        )
+
+    elif choice in ["3", "mysql"]:
+
+        host = input("Enter MySQL host: ")
+
+        username = input("Enter username: ")
+
+        password = getpass("Enter password: ")
+
+        database = input("Enter database name: ")
+
+        table_name = input("Enter table name: ")
+
+        df = load_data(
+            source_type="mysql",
+            host=host,
+            username=username,
+            password=password,
+            database=database,
+            table_name=table_name
+        )
+
+    else:
+        raise ValueError("Invalid choice")
+
+    print("\nDataset loaded successfully!")
+
+    print("\nDataset Shape:")
+    print(df.shape)
+
+    print("\nDataset Preview:")
+    print(df.head().to_string(index=False))
+
+    print("\nColumn Names:")
+    print(df.columns.tolist())
 
 
-password = getpass("\nEnter MySQL password: ")
+except Exception as error:
 
-mysql_df = load_mysql(
-    host="127.0.0.1",
-    username="agentic_user",
-    password=password,
-    database="agentic_ai_db",
-    table_name="bank_customers"
-)
-
-print("\nMySQL loaded successfully!")
-print("MySQL Shape:", mysql_df.shape)
-
-print("\nMySQL Dataset:")
-print(mysql_df.to_string(index=False))
+    print("\nError:", error)

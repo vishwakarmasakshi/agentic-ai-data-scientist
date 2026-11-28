@@ -59,3 +59,20 @@ def load_mysql(host, username, password, database,
 
     finally:
         engine.dispose()
+def load_data(source_type, **kwargs):
+
+    source_type = source_type.strip().lower()
+
+    if source_type == "csv":
+        return load_csv(**kwargs)
+
+    elif source_type == "excel":
+        return load_excel(**kwargs)
+
+    elif source_type == "mysql":
+        return load_mysql(**kwargs)
+
+    else:
+        raise ValueError(
+            f"Unsupported data source: {source_type}"
+        )        
