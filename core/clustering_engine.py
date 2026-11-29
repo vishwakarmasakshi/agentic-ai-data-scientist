@@ -69,28 +69,52 @@ def get_clustering_models(X, n_clusters=3):
     return models
 
 
-def evaluate_clustering(X, labels):
+def evaluate_clustering(
+    X,
+    labels,
+    min_cluster_fraction=0.01,
+    min_coverage=0.80
+):
+
+    labels = np.asarray(labels)
 
     valid_mask = labels != -1
-
     valid_labels = labels[valid_mask]
-
     valid_data = X[valid_mask]
 
-    n_clusters = len(np.unique(valid_labels))
-
-    noise_count = int(
-        np.sum(labels == -1)
+    unique_labels, cluster_counts = np.unique(
+        valid_labels,
+        return_counts=True
     )
 
-    coverage = float(
-        np.mean(valid_mask)
+    n_clusters = len(unique_labels)
+
+    noise_count = int(np.sum(labels == -1))
+    coverage = float(np.mean(valid_mask))
+
+    minimum_required = max(
+        2,
+        int(np.ceil(len(labels) * min_cluster_fraction))
+    )
+
+    smallest_cluster = (
+        int(cluster_counts.min())
+        if n_clusters > 0 else 0
+    )
+
+    largest_cluster = (
+        int(cluster_counts.max())
+        if n_clusters > 0 else 0
     )
 
     report = {
         "Clusters": n_clusters,
         "Noise_Points": noise_count,
         "Coverage": coverage,
+        "Smallest_Cluster": smallest_cluster,
+        "Largest_Cluster": largest_cluster,
+        "Minimum_Required": minimum_required,
+        "Quality_Eligible": False,
         "Silhouette": np.nan,
         "Davies_Bouldin": np.nan,
         "Calinski_Harabasz": np.nan,
@@ -106,23 +130,28 @@ def evaluate_clustering(X, labels):
 
         report["Silhouette"] = silhouette
 
-        report["Davies_Bouldin"] = (
-            davies_bouldin_score(
-                valid_data,
-                valid_labels
-            )
+        report["Davies_Bouldin"] = davies_bouldin_score(
+            valid_data,
+            valid_labels
         )
 
-        report["Calinski_Harabasz"] = (
-            calinski_harabasz_score(
-                valid_data,
-                valid_labels
-            )
+        report["Calinski_Harabasz"] = calinski_harabasz_score(
+            valid_data,
+            valid_labels
         )
 
-        report["Selection_Score"] = (
-            coverage * (silhouette + 1) - 1
+        eligible = bool(
+            smallest_cluster >= minimum_required
+            and coverage >= min_coverage
+            and np.isfinite(silhouette)
         )
+
+        report["Quality_Eligible"] = eligible
+
+        if eligible:
+            report["Selection_Score"] = (
+                coverage * (silhouette + 1) - 1
+            )
 
     return report
 
