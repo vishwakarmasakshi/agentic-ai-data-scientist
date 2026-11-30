@@ -1,5 +1,7 @@
 import time
 import pandas as pd
+import numpy as np
+from sklearn.model_selection import StratifiedKFold
 
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.pipeline import Pipeline
@@ -75,20 +77,24 @@ def get_classification_models(n_classes):
         ),
 
         "SVM": (
-            CalibratedClassifierCV(
-        estimator=SVC(
-            kernel="rbf",
-            random_state=42
-        ),
-        method="sigmoid",
-        cv=5,
-        ensemble=False
-    ),
-    "scaled"
+            SVC(kernel="rbf", random_state=42),
+            "scaled"
         )
     }
 
     return models
+
+
+def calibrate_svm(pipeline, y, max_folds=5):
+    _, counts = np.unique(y, return_counts=True)
+    folds = min(max_folds, int(counts.min()))
+    if folds < 2:
+        raise ValueError("Insufficient examples per class for SVM calibration")
+    return CalibratedClassifierCV(
+        estimator=pipeline, method="sigmoid",
+        cv=StratifiedKFold(n_splits=folds, shuffle=True, random_state=42),
+        ensemble=False, n_jobs=1
+    )
 
 
 def evaluate_classifier(model, X, y, n_classes):
@@ -235,6 +241,9 @@ def train_classification_models(
                 )
 
             ])
+
+            if name == "SVM":
+                pipeline = calibrate_svm(pipeline, y_train_encoded)
 
             start_time = time.perf_counter()
 

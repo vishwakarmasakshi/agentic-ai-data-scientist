@@ -1,3 +1,5 @@
+import numpy as np
+
 from sklearn.feature_selection import (
     SelectPercentile,
     f_classif,
@@ -5,6 +7,16 @@ from sklearn.feature_selection import (
 )
 
 from sklearn.pipeline import Pipeline
+
+
+class SafeSelectPercentile(SelectPercentile):
+    """Keep at least one feature, even for very narrow input tables."""
+    def _get_support_mask(self):
+        mask = super()._get_support_mask()
+        if mask.size and not mask.any():
+            scores = np.nan_to_num(self.scores_, nan=-np.inf)
+            mask[np.argmax(scores)] = True
+        return mask
 
 
 def add_feature_selection(
@@ -52,7 +64,7 @@ def add_feature_selection(
 
     else:
 
-        selector = SelectPercentile(
+        selector = SafeSelectPercentile(
             score_func=score_function,
             percentile=percentile
         )

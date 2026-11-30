@@ -2,25 +2,27 @@ import pandas as pd
 from core.eda import perform_eda
 
 
-df = pd.DataFrame({
-    "Age": [20, 25, 30, 35, 40, 45, 100],
-    "Country": [
-        "India", "India", "France",
-        "France", "Spain", "India", "Spain"
-    ]
-})
 
-report = perform_eda(df)
+def test_eda_manual():
+    df = pd.DataFrame({
+        "Age": [20, 25, 30, 35, 40, 45, 100],
+        "Country": [
+            "India", "India", "France",
+            "France", "Spain", "India", "Spain"
+        ]
+    })
 
-print("Statistics:")
-print(report["statistics"])
+    report = perform_eda(df)
 
-print("\nOutliers:")
-print(report["outliers"])
+    print("Statistics:")
+    print(report["statistics"])
 
-print("\nCategory Frequency:")
-print(report["category_frequency"])
+    print("\nOutliers:")
+    print(report["outliers"])
 
-assert report["outliers"].loc["Age", "outlier_count"] == 1
+    print("\nCategory Frequency:")
+    print(report["category_frequency"])
 
-print("\nEDA test passed!")
+    assert report["outliers"].loc["Age", "outlier_count"] == 1
+
+    print("\nEDA test passed!")

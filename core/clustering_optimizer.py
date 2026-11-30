@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 
 from sklearn.pipeline import Pipeline
+from sklearn.base import clone
 
 from sklearn.cluster import (
     KMeans,
@@ -190,6 +191,7 @@ def optimize_clustering(
 
             start_time = time.perf_counter()
 
+            estimator = clone(estimator)
             labels = estimator.fit_predict(
                 X_processed
             )

@@ -32,6 +32,9 @@ def perform_eda(df):
 
     for column in numerical.columns:
 
+        if numerical[column].nunique() <= 2:
+            continue
+
         Q1 = numerical[column].quantile(0.25)
         Q3 = numerical[column].quantile(0.75)
 
