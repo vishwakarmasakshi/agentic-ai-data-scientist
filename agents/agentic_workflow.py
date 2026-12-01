@@ -34,7 +34,10 @@ def build_preparation_graph():
 
     builder.add_edge("validation", "preparation")
 
-    builder.add_edge("preparation", "problem_analyzer")
+    builder.add_edge(
+        "preparation",
+        "problem_analyzer"
+    )
 
     builder.add_edge("problem_analyzer", END)
 
@@ -55,7 +58,13 @@ def run_agentic_workflow(
     initial_budget=1,
     max_budget=4,
     output_root="outputs/agentic",
-    evaluate_test=False
+    evaluate_test=False,
+    explain_model=True,
+    explanation_class=None,
+    background_size=20,
+    explanation_size=10,
+    shap_nsamples=128,
+    generate_report=True
 ):
 
     print("\n===== AGENTIC AI WORKFLOW STARTED =====")
@@ -189,6 +198,66 @@ def run_agentic_workflow(
         )
     )
 
+    explanation_report = None
+
+    explanation_status = "skipped"
+
+    explanation_error = None
+
+    if explain_model:
+
+        try:
+
+            from agents.explainability_agent import (
+                explainability_agent
+            )
+
+            selected_class = explanation_class
+
+            if problem_type == "multiclass_classification":
+
+                labels = state["best_model"]["class_labels"]
+
+                if selected_class is None:
+
+                    selected_class = labels[-1]
+
+            explanation_report = explainability_agent(
+                model_path=state["model_path"],
+
+                X_train=state["X_train"],
+
+                X_explain=state["X_val"],
+
+                background_size=background_size,
+
+                explanation_size=explanation_size,
+
+                nsamples=max(
+                    shap_nsamples,
+                    2 * state["X_train"].shape[1]
+                ),
+
+                class_label=selected_class
+            )
+
+            explanation_status = "completed"
+
+        except Exception as error:
+
+            explanation_status = "failed"
+
+            explanation_error = str(error)
+
+            print(
+                "\nExplainability failed:",
+                explanation_error
+            )
+
+            print(
+                "The trained model has been preserved."
+            )
+
     final_report = None
 
     if not bool(state.get("best_beats_dummy")):
@@ -218,6 +287,40 @@ def run_agentic_workflow(
 
             print("Final test was not evaluated.")
 
+    automated_report = None
+
+    report_status = "skipped"
+
+    report_error = None
+
+    if generate_report:
+
+        try:
+
+            from agents.report_agent import report_agent
+
+            automated_report = report_agent(
+                model_path=state["model_path"]
+            )
+
+            report_status = automated_report["status"]
+
+        except Exception as error:
+
+            report_status = "failed"
+
+            report_error = str(error)
+
+            print(
+                "\nReport generation failed:",
+                report_error
+            )
+
+            print(
+                "The trained model and existing "
+                "results have been preserved."
+            )
+
     print("\n===== AGENTIC WORKFLOW COMPLETED =====")
 
     print(
@@ -244,6 +347,30 @@ def run_agentic_workflow(
         "Model Path:",
         state["model_path"]
     )
+
+    print(
+        "Explainability Status:",
+        explanation_status
+    )
+
+    if explanation_report is not None:
+
+        print(
+            "Explanation Directory:",
+            explanation_report["output_directory"]
+        )
+
+    print(
+        "Report Status:",
+        report_status
+    )
+
+    if automated_report is not None:
+
+        print(
+            "Report Path:",
+            automated_report["report_path"]
+        )
 
     return {
         "status": "completed",
@@ -284,6 +411,24 @@ def run_agentic_workflow(
         "eda_report":
             state["eda_report"],
 
+        "explainability_status":
+            explanation_status,
+
+        "explainability_error":
+            explanation_error,
+
+        "explainability_report":
+            explanation_report,
+
         "final_test_results":
-            final_report
+            final_report,
+
+        "report_status":
+            report_status,
+
+        "report_error":
+            report_error,
+
+        "automated_report":
+            automated_report
     }
