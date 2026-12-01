@@ -689,6 +689,11 @@ def show_clustering_page():
                     excluded_columns=excluded_columns
                 )
 
+                from tracking.automatic_tracking import auto_track_run
+                
+                tracking_message = auto_track_run('clustering', run_dir)
+                st.caption(tracking_message)
+
                 st.session_state[
                     "clustering_last_run"
                 ] = str(run_dir)

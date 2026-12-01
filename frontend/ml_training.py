@@ -672,6 +672,11 @@ def show_ml_training():
                     generate_report=True
                 )
 
+                from tracking.automatic_tracking import track_supervised_result
+                
+                tracking_message = track_supervised_result('agentic', result)
+                st.caption(tracking_message)
+
                 if result["status"] != "completed":
 
                     raise RuntimeError(
