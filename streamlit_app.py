@@ -905,6 +905,9 @@ def main():
             "Home",
             "Data Explorer",
             "Agentic ML",
+            "Clustering",
+            "Saved Predictions",
+            "Model History",
             "Banking Intelligence"
         ]
     )
@@ -936,6 +939,30 @@ def main():
             )
 
             show_ml_training()
+
+        elif page == "Saved Predictions":
+
+            from frontend.saved_predictions import (
+                show_saved_predictions
+            )
+
+            show_saved_predictions()
+
+        elif page == "Clustering":
+
+            from frontend.clustering_page import (
+                show_clustering_page
+            )
+
+            show_clustering_page()
+
+        elif page == "Model History":
+
+            from frontend.model_history import (
+                show_model_history
+            )
+
+            show_model_history()
 
         elif page == "Banking Intelligence":
 
