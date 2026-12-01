@@ -6,3 +6,5 @@ data/
 outputs/
 mlruns/
 .pytest_cache/main_backup.py
+
+/main_backup.py
