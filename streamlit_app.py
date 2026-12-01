@@ -903,6 +903,8 @@ def main():
         "Navigation",
         [
             "Home",
+            "Data Explorer",
+            "Agentic ML",
             "Banking Intelligence"
         ]
     )
@@ -918,6 +920,22 @@ def main():
         if page == "Home":
 
             show_home()
+
+        elif page == "Data Explorer":
+
+            from frontend.data_explorer import (
+                show_data_explorer
+            )
+
+            show_data_explorer()
+
+        elif page == "Agentic ML":
+
+            from frontend.ml_training import (
+                show_ml_training
+            )
+
+            show_ml_training()
 
         elif page == "Banking Intelligence":
 
