@@ -833,6 +833,11 @@ def show_data_explorer():
 
     st.title("Data Explorer")
 
+    from frontend.docker_mysql import show_docker_mysql_source
+
+    show_docker_mysql_source(store_dataset)
+
+
     st.write(
         "Upload, validate and explore your dataset."
     )

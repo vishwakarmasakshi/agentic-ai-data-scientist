@@ -8,3 +8,7 @@ mlruns/
 .pytest_cache/main_backup.py
 
 /main_backup.py
+
+.env.docker
+
+.env.mysql-reader

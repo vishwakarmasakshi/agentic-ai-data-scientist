@@ -1,0 +1,115 @@
+services:
+
+  streamlit:
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: agentic-ai-v2:local
+
+    ports:
+      - "127.0.0.1:8505:8501"
+
+    volumes:
+      - ./outputs:/app/outputs
+      - ./data:/app/data:ro
+
+    env_file:
+      - .env.mysql-reader
+
+    environment:
+      ENABLE_MLFLOW_TRACKING: "true"
+      MLFLOW_TRACKING_URI: "http://mlflow:5001"
+
+    command:
+      - python
+      - -m
+      - streamlit
+      - run
+      - streamlit_app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --server.headless=true
+      - --server.maxUploadSize=20
+
+    restart: "no"
+
+  fastapi:
+
+    image: agentic-ai-v2:local
+
+    ports:
+      - "127.0.0.1:8001:8000"
+
+    volumes:
+      - ./outputs:/app/outputs:ro
+
+    command:
+      - python
+      - -m
+      - uvicorn
+      - api.app:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+
+    restart: "no"
+
+  mlflow:
+
+    image: agentic-ai-v2:local
+
+    ports:
+      - "127.0.0.1:5001:5001"
+
+    volumes:
+      - ./outputs/mlflow:/app/outputs/mlflow
+
+    command:
+      - mlflow
+      - server
+      - --backend-store-uri
+      - sqlite:///outputs/mlflow/tracking.db
+      - --artifacts-destination
+      - /app/outputs/mlflow/artifacts
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "5001"
+      - --workers
+      - "1"
+      - --allowed-hosts
+      - "localhost:*,127.0.0.1:*,mlflow:*"
+
+    restart: "no"
+
+  mysql:
+
+    image: mysql:8.4
+
+    env_file:
+      - .env.docker
+
+    ports:
+      - "127.0.0.1:3307:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    command:
+      - --innodb-buffer-pool-size=128M
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+    restart: "no"
+
+volumes:
+
+  mysql_data:
