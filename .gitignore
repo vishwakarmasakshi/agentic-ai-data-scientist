@@ -12,3 +12,13 @@ mlruns/
 .env.docker
 
 .env.mysql-reader
+
+.coverage
+
+.coverage.*
+
+htmlcov/
+
+.pytest_cache/
+
+coverage.xml
